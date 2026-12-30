@@ -58,6 +58,37 @@ test('ตั้งค่าลดการเคลื่อนไหวแล�
   await expect(page.locator('.fly')).toHaveCount(0);
 });
 
+test('ทีวีแสดงผลงานที่ชี้อยู่ และกลับมาเลือกตลับเมื่อออกจากชั้น', async ({ page }) => {
+  await page.goto('/');
+  for (const id of ['atmosphere', 'medcare']) {
+    const p = projects.find(p => p.id === id);
+    await page.locator(`.cart[data-id="${id}"]`).hover();
+    await expect(page.locator('#tvimg')).toHaveAttribute('src', p.shots[0]?.[0] || p.cover);
+    await expect(page.locator('#tvcap')).toHaveText(p.name);
+  }
+  await page.locator('h1').hover();
+  await expect(page.locator('#tvtext')).toBeVisible();
+  await expect(page.locator('#tvtext')).toHaveText('เลือกตลับ');
+  await expect(page.locator('#tvimg')).toBeHidden();
+});
+
+for (const p of projects.filter(p => p.links)) {
+  test(`หน้ารายละเอียด ${p.name} มีลิงก์เสริมครบ`, async ({ page }) => {
+    await page.goto(`/#${p.id}`);
+    for (const [name, url] of p.links)
+      await expect(page.locator('#detail').getByRole('link', { name, exact: true })).toHaveAttribute('href', url);
+  });
+}
+
+test('กด Ctrl/Cmd ค้างแล้วคลิกตลับ เปิดแท็บใหม่โดยไม่มีอนิเมชัน', async ({ page, context }) => {
+  await page.goto('/');
+  const tab = context.waitForEvent('page');
+  await page.locator('.cart[data-id="body"]').click({ modifiers: ['ControlOrMeta'] });
+  expect(await page.locator('.fly').count()).toBe(0);   /* ต้องเช็กทันที ไม่รอให้ตลับหายไปเอง */
+  await expect(await tab).toHaveURL('/#body');
+  await expect(page).toHaveURL('/');
+});
+
 for (const width of [1600, 1280, 820, 375]) {
   test(`ไม่ล้นจอที่กว้าง ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
