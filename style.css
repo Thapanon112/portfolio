@@ -66,7 +66,7 @@ h1{font-size:clamp(48px,6.4vw,80px);line-height:1.25}
 @keyframes up{from{transform:translateY(100%)}}
 
 /* ---------- ชั้นวาง ---------- */
-#shelf{list-style:none;padding:0;margin-block:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:18px}
+#shelf{list-style:none;padding:0;margin-block:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:18px;row-gap:32px}
 .shelf{position:relative;background:var(--wood2);padding-bottom:56px;overflow-x:clip}
 .shelf li{display:grid;grid-template-rows:auto 1fr}
 .stand{position:relative;padding-top:30px}
@@ -123,7 +123,7 @@ h1{font-size:clamp(48px,6.4vw,80px);line-height:1.25}
 
 /* ---------- จอเล็ก ---------- */
 @media(max-width:1000px){
-  #shelf{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:22px}
+  #shelf{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:22px;row-gap:0}
   .shelf{padding-bottom:0}
   .info{padding-bottom:32px}
 }

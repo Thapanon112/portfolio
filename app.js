@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-  let list = [], busy = false, scroll = 0;
+  let list = [], busy = false, scroll = 0, last;
 
   /* งานที่ไม่มีภาพปกพิกเซล ใช้ภาพหน้าจอแรกเป็นปก */
   const label = p => `<img src="${esc(p.cover || p.shots[0][0])}" alt="" width="48" height="36">`;
@@ -53,8 +53,10 @@
       f.style.transform = at(r.top - h / 2 + 26, k);
     }, 460);
     setTimeout(() => con.classList.add('on'), 640);
-    setTimeout(go, 860);
-    setTimeout(() => { f.remove(); extra?.remove(); con.classList.remove('on'); a.style.visibility = ''; busy = false; }, 1500);
+    setTimeout(() => {                                     /* เก็บตลับก่อน แล้วค่อยไปต่อ ถ้ายังอยู่หน้าชั้น */
+      f.remove(); extra?.remove(); con.classList.remove('on'); a.style.visibility = ''; busy = false;
+      if (!$('home').hidden) go();
+    }, 860);
   };
 
   $('shelf').addEventListener('click', e => {
@@ -93,13 +95,21 @@
     <div class="end"><div class="wrap"><a class="back" href="#shelf-top">กลับไปที่ชั้น</a></div></div>`;
 
   const route = () => {
-    const p = list.find(p => '#' + p.id === location.hash);
+    const p = list.find(p => new URL('#' + p.id, location).hash === location.hash);   /* hash ถูกเข้ารหัส id ไม่ถูก */
     const was = !$('detail').hidden;
     if (p && !was) scroll = scrollY;
+    if (p) last = p;
     $('home').hidden = !!p; $('detail').hidden = !p;
     document.title = p ? `${p.name} – ฐปนนท์ เพ็ชรไทย` : 'ฐปนนท์ เพ็ชรไทย';
     if (p) { $('detail').innerHTML = detail(p); scrollTo(0, 0); $('dt').focus({ preventScroll: true }); }
-    else { $('detail').innerHTML = ''; tv(); if (was) scrollTo(0, scroll); }
+    else {
+      $('detail').innerHTML = '';
+      if (was) {                                           /* คืนตำแหน่งจอและโฟกัสคีย์บอร์ดให้งานที่เพิ่งเปิด */
+        scrollTo(0, scroll);
+        $('shelf').querySelectorAll('.more')[list.indexOf(last)].focus({ preventScroll: true });
+      }
+      tv();                                                /* ต้องอยู่หลัง focus เพราะ focusin ของชั้นสั่งทีวี */
+    }
   };
 
   fetch('projects.json').then(r => r.json()).then(d => {
@@ -107,7 +117,9 @@
     $('shelf').innerHTML = list.map(cart).join('');
     addEventListener('hashchange', route);
     route();
-  }).catch(() => {
+  }).catch(e => {
+    console.error(e);
+    $('home').hidden = false; $('detail').hidden = true;   /* เปิดลิงก์ #id ตรง ๆ ข้อความต้องไม่ถูกซ่อน */
     $('shelf').innerHTML = '<li class="info" style="grid-column:1/-1"><p>โหลดรายการผลงานไม่ได้ ลองรีเฟรชหน้านี้อีกครั้ง</p></li>';
   });
 }
