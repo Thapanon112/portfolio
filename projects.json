@@ -113,19 +113,5 @@
       ["img/scopus-1.jpg", "เครือข่ายคำสำคัญ"],
       ["img/scopus-2.jpg", "ตารางหัวข้อที่ซ้อนทับกัน"]
     ]
-  },
-  {
-    "id": "forecast",
-    "name": "Forecast Lab",
-    "line": "ลองคาดคะเนราคาหุ้นจากราคาเก่า",
-    "color": "#12817e",
-    "cover": "img/cover-forecast.png",
-    "status": "รอซ่อม",
-    "about": "เครื่องมือที่ใส่ราคาย้อนหลังแล้วเทียบผลจากวิธีทางสถิติ 3 แบบ ตอนนี้ปิดซ่อมอยู่ จึงยังเข้าใช้ไม่ได้",
-    "features": [
-      "เทียบผลจาก regression, exponential smoothing และ Monte Carlo"
-    ],
-    "tools": ["HTML", "JavaScript"],
-    "shots": []
   }
 ]

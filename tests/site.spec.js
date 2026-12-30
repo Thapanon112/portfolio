@@ -187,10 +187,17 @@ test('กลับมาที่ชั้นแล้วโฟกัสอย�
   await expect(page.locator('#tvimg')).toBeHidden();
 });
 
-test('เกิน 7 งานบนจอกว้าง ข้อความแถวแรกไม่ชนผนังแถวที่สอง', async ({ page }) => {
-  await withExtra(page);
+test('ตลับเรียงเต็มความกว้างชั้นบนจอกว้าง', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.cart')).toHaveCount(projects.length + 1);
+  const [shelf, last] = await page.evaluate(() => ['#shelf', '#shelf > li:last-child'].map(q => document.querySelector(q).getBoundingClientRect().right));
+  expect(Math.abs(shelf - last)).toBeLessThan(1);
+});
+
+test('เกิน 7 งานบนจอกว้าง ข้อความแถวแรกไม่ชนผนังแถวที่สอง', async ({ page }) => {
+  const jobs = Array.from({ length: 8 }, (_, i) => ({ ...extra, id: `new-${i}` }));
+  await page.route('**/projects.json', r => r.fulfill({ json: jobs }));
+  await page.goto('/');
+  await expect(page.locator('.cart')).toHaveCount(8);
   const gap = await page.locator('#shelf > li').evaluateAll(lis => {
     const bottom = Math.max(...lis.slice(0, 7).flatMap(li => [...li.querySelectorAll('.info > *')].map(e => e.getBoundingClientRect().bottom)));
     return lis[7].querySelector('.stand').getBoundingClientRect().top - bottom;
@@ -255,9 +262,9 @@ test('กด Alt ค้างแล้วคลิกตลับ อนิเ�
 
 test('รีเฟรชหน้ารายละเอียดแล้วกลับ ยังเห็นงานที่เพิ่งเปิด', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
-  await page.goto('/#forecast');
+  await page.goto('/#scopus');
   await page.locator('.back').first().click();
-  await expect(page.locator('.more[href="#forecast"]')).toBeInViewport();
+  await expect(page.locator('.more[href="#scopus"]')).toBeInViewport();
 });
 
 test('กดตลับ เปิดงานอื่น แล้วกลับทันที ต้องไม่เด้งไปเว็บแรก', async ({ page }) => {
