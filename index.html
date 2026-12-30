@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ฐปนนท์ เพ็ชรไทย</title>
+<meta name="claude:search" content="เว็บเก็บผลงานของฐปนนท์ เพ็ชรไทย หน้าตาเป็นชั้นวางตลับเกมพิกเซลบนผนังสีเหลือง มีทีวีกับเครื่องเล่น กดตลับแล้วเสียบเข้าเครื่องก่อนพาเข้าเว็บจริง มีหน้ารายละเอียดของแต่ละผลงาน portfolio, pixel art, game cartridge shelf">
+<meta name="description" content="ผลงานเว็บและแอปของฐปนนท์ เพ็ชรไทย เลือกตลับจากชั้นแล้วเข้าไปลองได้เลย">
+<link rel="icon" href="img/cover-atmosphere.png">
+<link rel="preload" href="fonts/unifont-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home">
+  <section class="room">
+    <div class="wrap top">
+      <div class="who">
+        <h1>ฐปนนท์<br>เพ็ชรไทย</h1>
+        <p>นักศึกษาไอที ทำเว็บและแอปจากเรื่องที่อยากรู้ เลือกตลับจากชั้นแล้วเข้าไปลองได้เลย</p>
+        <a class="btn" href="https://github.com/Thapanon112">GitHub ของผม</a>
+      </div>
+
+      <div class="set" aria-hidden="true">
+        <div class="tv">
+          <div class="screen" id="screen">
+            <img id="tvimg" alt="" hidden>
+            <p id="tvtext">เลือกตลับ</p>
+            <p id="tvcap" hidden></p>
+          </div>
+          <div class="knobs"><i></i><i></i><b></b></div>
+        </div>
+        <div class="console" id="console"><span class="slot"></span><i class="led"></i><i class="b1"></i><i class="b2"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="shelf" aria-label="ผลงาน">
+    <ul class="wrap" id="shelf"></ul>
+  </section>
+</main>
+
+<main id="detail" hidden></main>
+
+<noscript><p class="wrap">เว็บนี้ต้องเปิด JavaScript ดูผลงานทั้งหมดได้ที่ <a href="https://github.com/Thapanon112">GitHub</a></p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
