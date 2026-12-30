@@ -1,0 +1,68 @@
+const { test, expect } = require('@playwright/test');
+const projects = require('../projects.json');
+
+/* เว็บปลายทางจริงไม่เกี่ยวกับเทสต์นี้ ตอบแทนไว้เพื่อดูแค่ว่าไปถูกที่ */
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**', r => r.fulfill({ contentType: 'text/html', body: 'ปลายทาง' }));
+});
+
+for (const p of projects) {
+  test(`กดตลับ ${p.name} แล้วไปถูกที่`, async ({ page }) => {
+    await page.goto('/');
+    await page.locator(`.cart[data-id="${p.id}"]`).click();
+    await expect(page).toHaveURL(p.url || `/#${p.id}`);
+  });
+
+  test(`หน้ารายละเอียด ${p.name} มีข้อมูลครบ`, async ({ page }) => {
+    await page.goto('/');
+    await page.locator(`.more[href="#${p.id}"]`).click();
+    const d = page.locator('#detail');
+    await expect(d.getByRole('heading', { level: 2, name: p.name, exact: true })).toBeVisible();
+    for (const t of [...p.features, ...p.tools]) await expect(d.getByRole('listitem').filter({ hasText: t }).first()).toBeVisible();
+    await expect(d.locator('figure')).toHaveCount(p.shots.length);
+    await expect(d.getByRole('link', { name: 'เข้าเว็บ', exact: true })).toHaveCount(p.url ? 1 : 0);
+    await expect(d.getByRole('link', { name: 'ดูโค้ดใน GitHub' })).toHaveCount(p.repo ? 1 : 0);
+  });
+}
+
+test('ภาพทุกภาพใน projects.json เปิดได้', async ({ request }) => {
+  for (const src of projects.flatMap(p => [p.cover, ...p.shots.map(s => s[0])]).filter(Boolean))
+    expect((await request.get('/' + src)).status(), src).toBe(200);
+});
+
+test('กลับจากหน้ารายละเอียดมาที่ชั้น', async ({ page }) => {
+  await page.goto('/#garage');
+  await page.getByRole('link', { name: 'กลับไปที่ชั้น' }).first().click();
+  await expect(page.locator('#home')).toBeVisible();
+  await expect(page.locator('#detail')).toBeHidden();
+});
+
+test('เลือกตลับด้วยคีย์บอร์ด', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.cart[data-id="body"]').press('Enter');
+  await expect(page).toHaveURL('/#body');
+});
+
+test('ตลับลอยไปเสียบเครื่องก่อนเปลี่ยนหน้า', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.cart[data-id="body"]').click();
+  await expect(page.locator('.fly')).toBeVisible();
+  expect(page.url()).not.toContain('#body');
+});
+
+test('ตั้งค่าลดการเคลื่อนไหวแล้วไม่ต้องรอ', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('.cart[data-id="body"]').click();
+  await expect(page.locator('#dt')).toBeVisible({ timeout: 300 });
+  await expect(page.locator('.fly')).toHaveCount(0);
+});
+
+for (const width of [1600, 1280, 820, 375]) {
+  test(`ไม่ล้นจอที่กว้าง ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await expect(page.locator('.cart')).toHaveCount(projects.length);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
