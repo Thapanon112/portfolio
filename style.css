@@ -16,10 +16,11 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{color-scheme:light}
-body{margin:0;background:var(--wood2);color:var(--ink);font:17px/1.65 Plex,"Noto Sans Thai",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--wood2);color:var(--ink);font:17px/1.65 Plex,"Noto Sans Thai",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
 .wrap{width:min(1240px,100% - 40px);margin-inline:auto}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
+noscript{color:#fff}
 :focus-visible{outline:4px solid var(--ink);outline-offset:4px}
 
 /* ตัวหนังสือพิกเซล: ขนาดเป็นเท่าของ 16px จะคมที่สุด */
@@ -28,7 +29,7 @@ h1,h2{margin:0;text-shadow:.0625em 0 0 currentColor}
 
 .btn{display:inline-block;padding:10px 20px;min-height:48px;background:var(--ink);color:#fff;font-size:20px;line-height:28px;text-decoration:none;
   box-shadow:0 calc(-1*var(--px)) 0 var(--ink),0 var(--px) 0 var(--ink),calc(-1*var(--px)) 0 0 var(--ink),var(--px) 0 0 var(--ink)}
-.btn:hover{background:var(--red)}
+.btn:hover{background:#d62b30}
 .btn:active{transform:translateY(4px)}
 
 /* ---------- ห้อง ---------- */

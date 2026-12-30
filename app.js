@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-  let list = [], busy = false, scroll = 0, last;
+  let list = [], busy = false, go = null, scroll = null, last, shown;
 
   /* งานที่ไม่มีภาพปกพิกเซล ใช้ภาพหน้าจอแรกเป็นปก */
   const label = p => `<img src="${esc(p.cover || p.shots[0][0])}" alt="" width="48" height="36">`;
@@ -19,6 +19,8 @@
 
   /* ---------- ทีวี ---------- */
   const tv = p => {
+    if (p === shown) return;
+    shown = p;
     const src = p && (p.shots[0]?.[0] || p.cover);
     $('tvimg').hidden = $('tvcap').hidden = !p;
     $('tvtext').hidden = !!p;
@@ -29,8 +31,8 @@
   };
 
   /* ---------- เสียบตลับ ---------- */
-  const insert = (a, go) => {
-    busy = true;
+  const insert = (a, then) => {
+    busy = true; go = then;
     const box = a.querySelector('.body'), from = box.getBoundingClientRect();
     let con = $('console'), r = con.getBoundingClientRect(), extra;
     if (r.top < 40 || r.bottom > innerHeight) {            /* เครื่องอยู่นอกจอ (มือถือ) ให้เลื่อนเครื่องขึ้นมาแทน */
@@ -53,21 +55,22 @@
       f.style.transform = at(r.top - h / 2 + 26, k);
     }, 460);
     setTimeout(() => con.classList.add('on'), 640);
-    setTimeout(() => {                                     /* เก็บตลับก่อน แล้วค่อยไปต่อ ถ้ายังอยู่หน้าชั้น */
+    setTimeout(() => {                                     /* เก็บตลับก่อน แล้วค่อยไปต่อ ถ้ายังไม่ได้เปิดงานอื่น */
       f.remove(); extra?.remove(); con.classList.remove('on'); a.style.visibility = ''; busy = false;
-      if (!$('home').hidden) go();
+      go?.();
     }, 860);
   };
 
   $('shelf').addEventListener('click', e => {
     const a = e.target.closest('.cart');
-    if (!a || a.dataset.pass || e.ctrlKey || e.metaKey || e.shiftKey || calm) return;
+    if (!a || a.dataset.pass || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || calm) return;
     e.preventDefault();
     if (busy) return;
     tv(list.find(p => p.id === a.dataset.id));
     insert(a, () => { a.dataset.pass = 1; a.click(); delete a.dataset.pass; });
   });
-  for (const t of ['pointerover', 'focusin']) $('shelf').addEventListener(t, e => {
+  /* ไม่ใช้ pointerover เพราะเบราว์เซอร์ส่งเองได้ทั้งที่เมาส์อยู่นิ่ง */
+  for (const t of ['pointermove', 'focusin']) $('shelf').addEventListener(t, e => {
     const a = e.target.closest('li')?.querySelector('.cart');
     if (a && !busy) tv(list.find(p => p.id === a.dataset.id));
   });
@@ -94,32 +97,43 @@
       ${p.shots.length > 1 ? `<div class="two">${p.shots.slice(1).map(fig).join('')}</div>` : ''}</div></section>` : ''}
     <div class="end"><div class="wrap"><a class="back" href="#shelf-top">กลับไปที่ชั้น</a></div></div>`;
 
-  const route = () => {
+  const route = e => {
     const p = list.find(p => new URL('#' + p.id, location).hash === location.hash);   /* hash ถูกเข้ารหัส id ไม่ถูก */
+    const html = p ? detail(p) : '';                       /* วาดให้เสร็จก่อนซ่อนชั้น ข้อมูลผิดจะได้ไม่กลายเป็นหน้าว่าง */
     const was = !$('detail').hidden;
-    if (p && !was) scroll = scrollY;
-    if (p) last = p;
+    if (p && !was && e) scroll = scrollY;                  /* ไม่มี e = เพิ่งโหลดหน้า ยังไม่รู้ตำแหน่งบนชั้น */
+    if (p) { last = p; go = null; }
     $('home').hidden = !!p; $('detail').hidden = !p;
     document.title = p ? `${p.name} – ฐปนนท์ เพ็ชรไทย` : 'ฐปนนท์ เพ็ชรไทย';
-    if (p) { $('detail').innerHTML = detail(p); scrollTo(0, 0); $('dt').focus({ preventScroll: true }); }
+    $('detail').innerHTML = html;
+    if (p) { scrollTo(0, 0); $('dt').focus({ preventScroll: true }); }
     else {
-      $('detail').innerHTML = '';
       if (was) {                                           /* คืนตำแหน่งจอและโฟกัสคีย์บอร์ดให้งานที่เพิ่งเปิด */
-        scrollTo(0, scroll);
-        $('shelf').querySelectorAll('.more')[list.indexOf(last)].focus({ preventScroll: true });
+        const more = $('shelf').querySelectorAll('.more')[list.indexOf(last)];
+        more.focus({ preventScroll: true });
+        if (scroll === null) more.scrollIntoView({ block: 'nearest' }); else scrollTo(0, scroll);
       }
       tv();                                                /* ต้องอยู่หลัง focus เพราะ focusin ของชั้นสั่งทีวี */
     }
   };
 
+  /* งานที่เปิดไม่ได้แน่ ๆ ให้ข้าม งานอื่นจะได้ไม่พังตาม */
+  const usable = (p, i, all) => {
+    const why = !p.id ? 'ไม่มี id' : !p.name ? 'ไม่มี name'
+      : all.findIndex(q => q.id === p.id) < i ? 'id ซ้ำกับงานอื่น'
+      : !p.cover && !p.shots.length ? 'ไม่มีทั้ง cover และภาพหน้าจอ' : '';
+    if (why) console.error(`projects.json: ข้ามงานที่ ${i + 1} เพราะ${why}`);
+    return !why;
+  };
+
   fetch('projects.json').then(r => r.json()).then(d => {
-    list = d;
+    /* ช่องที่ลืมใส่ให้เป็นค่าว่าง */
+    list = d.map(p => ({ line: '', about: '', features: [], tools: [], shots: [], ...p })).filter(usable);
     $('shelf').innerHTML = list.map(cart).join('');
     addEventListener('hashchange', route);
     route();
   }).catch(e => {
     console.error(e);
-    $('home').hidden = false; $('detail').hidden = true;   /* เปิดลิงก์ #id ตรง ๆ ข้อความต้องไม่ถูกซ่อน */
     $('shelf').innerHTML = '<li class="info" style="grid-column:1/-1"><p>โหลดรายการผลงานไม่ได้ ลองรีเฟรชหน้านี้อีกครั้ง</p></li>';
   });
 }

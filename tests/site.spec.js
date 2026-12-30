@@ -165,8 +165,8 @@ test('projects.json พังแล้วขึ้นข้อความ แ�
   expect(errors.join('\n')).toContain('SyntaxError');
 });
 
-test('ข้อมูลงานไม่ครบ เปิดลิงก์ตรงแล้วขึ้นข้อความ ไม่ใช่หน้าว่าง', async ({ page }) => {
-  await page.route('**/projects.json', r => r.fulfill({ json: [...projects, { ...extra, features: undefined }] }));
+test('ข้อมูลงานผิดรูปแบบ เปิดลิงก์ตรงแล้วขึ้นข้อความ ไม่ใช่หน้าว่าง', async ({ page }) => {
+  await page.route('**/projects.json', r => r.fulfill({ json: [...projects, { ...extra, features: 'ลืมวงเล็บเหลี่ยม' }] }));
   await page.goto('/#new');
   await expect(page.getByText(loadFailed)).toBeVisible();
 });
@@ -196,4 +196,110 @@ test('เกิน 7 งานบนจอกว้าง ข้อความ�
     return lis[7].querySelector('.stand').getBoundingClientRect().top - bottom;
   });
   expect(gap).toBeGreaterThanOrEqual(24);
+});
+
+/* ---------- บั๊กจากการไล่ตรวจทั้งเว็บ ---------- */
+const withJobs = (page, jobs) => page.route('**/projects.json', r => r.fulfill({ json: jobs }));
+const errorsOf = page => { const e = []; page.on('pageerror', x => e.push(x.message)); return e; };
+const contrast = (a, b) => {
+  const lum = c => c.match(/\d+/g).slice(0, 3).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    .reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + .05) / (lo + .05);
+};
+
+for (const key of ['line', 'about', 'features', 'tools', 'shots']) {
+  test(`งานที่ลืมใส่ ${key} ยังเปิดหน้ารายละเอียดได้`, async ({ page }) => {
+    const errors = errorsOf(page);
+    const { [key]: _, ...job } = { ...extra, cover: 'img/cover-body.png' };
+    await withJobs(page, [...projects, job]);
+    await page.goto('/');
+    await page.locator('.cart[data-id="new"]').hover();
+    await expect(page.locator('body')).not.toContainText('undefined');
+    await page.locator('.more[href="#new"]').click();
+    await expect(page.locator('#dt')).toHaveText('งานใหม่');
+    await expect(page.locator('body')).not.toContainText('undefined');
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [why, job] of [
+  ['ไม่มี id', { ...extra, id: '' }],
+  ['ไม่มี name', { ...extra, name: undefined }],
+  ['id ซ้ำ', { ...extra, id: 'garage' }],
+  ['ไม่มีทั้ง cover และภาพหน้าจอ', { ...extra, shots: [] }],
+]) {
+  test(`งานที่ ${why} ถูกข้าม งานอื่นยังใช้ได้ และคอนโซลบอกเหตุผล`, async ({ page }) => {
+    const logs = [];
+    page.on('console', m => m.type() === 'error' && logs.push(m.text()));
+    await withJobs(page, [...projects, job]);
+    await page.goto('/');
+    await expect(page.locator('.cart')).toHaveCount(projects.length);
+    expect(logs.join()).toContain(`งานที่ ${projects.length + 1}`);
+    expect(logs.join()).toContain(why);
+  });
+}
+
+test('ปิด JavaScript แล้วอ่านข้อความแจ้งออก', async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await page.goto(baseURL);
+  const [ink, ground] = await page.locator('noscript p').evaluate(e => [getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor]);
+  expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('กด Alt ค้างแล้วคลิกตลับ อนิเมชันไม่เล่น', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.cart[data-id="body"]').click({ modifiers: ['Alt'] });
+  expect(await page.locator('.fly').count()).toBe(0);
+});
+
+test('รีเฟรชหน้ารายละเอียดแล้วกลับ ยังเห็นงานที่เพิ่งเปิด', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto('/#forecast');
+  await page.locator('.back').first().click();
+  await expect(page.locator('.more[href="#forecast"]')).toBeInViewport();
+});
+
+test('กดตลับ เปิดงานอื่น แล้วกลับทันที ต้องไม่เด้งไปเว็บแรก', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.cart[data-id="atmosphere"]').click();
+  await page.locator('.more[href="#garage"]').click();
+  await page.locator('.back').first().click();
+  await expect(page.locator('#home')).toBeVisible();
+  await page.waitForTimeout(1000);   /* นานกว่าอนิเมชัน 0.86 วินาที */
+  expect(new URL(page.url()).hostname).toBe('localhost');
+});
+
+test('ชื่องานคำเดียวยาว ๆ ไม่ล้นจอมือถือ', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await withJobs(page, [...projects, { ...extra, name: 'RestaurantReservation' }]);
+  const right = sel => page.locator(sel).evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; });
+  await page.goto('/');
+  expect(await right('li:last-child .name')).toBeLessThanOrEqual(375);
+  await page.goto('/#new');
+  expect(await right('#dt')).toBeLessThanOrEqual(375);
+});
+
+test('ปุ่มตอนชี้อ่านออกตามเกณฑ์', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.who .btn').hover();
+  const [ink, ground] = await page.locator('.who .btn').evaluate(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+  expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('ข้อมูลงานผิดรูปแบบ กดจากชั้นแล้วยังอยู่ที่ชั้น ไม่ใช่หน้าว่าง', async ({ page }) => {
+  await withJobs(page, [...projects, { ...extra, features: 'ลืมวงเล็บเหลี่ยม' }]);
+  await page.goto('/');
+  await page.locator('.more[href="#new"]').click();
+  await expect(page).toHaveURL('/#new');
+  await expect(page.locator('#home')).toBeVisible();
+});
+
+test('ใช้คีย์บอร์ดขณะเมาส์วางนิ่ง ทีวีโชว์งานที่โฟกัส ไม่ใช่งานที่เลื่อนมาใต้เมาส์', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto('/');
+  await page.mouse.move(5, 5);
+  await page.locator('.more[href="#garage"]').focus();
+  await page.waitForTimeout(400);   /* รอสัญญาณชี้ที่เบราว์เซอร์ส่งเองหลังจอเลื่อน */
+  await expect(page.locator('#tvcap')).toHaveText('Torque Garage');
 });
