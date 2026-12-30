@@ -40,21 +40,21 @@ test('กลับจากหน้ารายละเอียดมาท�
 
 test('เลือกตลับด้วยคีย์บอร์ด', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.cart[data-id="body"]').press('Enter');
-  await expect(page).toHaveURL('/#body');
+  await page.locator('.cart[data-id="medcare"]').press('Enter');
+  await expect(page).toHaveURL('/#medcare');
 });
 
 test('ตลับลอยไปเสียบเครื่องก่อนเปลี่ยนหน้า', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.cart[data-id="body"]').click();
+  await page.locator('.cart[data-id="medcare"]').click();
   await expect(page.locator('.fly')).toBeVisible();
-  expect(page.url()).not.toContain('#body');
+  expect(page.url()).not.toContain('#medcare');
 });
 
 test('ตั้งค่าลดการเคลื่อนไหวแล้วไม่ต้องรอ', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.locator('.cart[data-id="body"]').click();
+  await page.locator('.cart[data-id="medcare"]').click();
   await expect(page.locator('#dt')).toBeVisible({ timeout: 300 });
   await expect(page.locator('.fly')).toHaveCount(0);
 });
@@ -84,9 +84,9 @@ for (const p of projects.filter(p => p.links)) {
 test('กด Ctrl/Cmd ค้างแล้วคลิกตลับ เปิดแท็บใหม่โดยไม่มีอนิเมชัน', async ({ page, context }) => {
   await page.goto('/');
   const tab = context.waitForEvent('page');
-  await page.locator('.cart[data-id="body"]').click({ modifiers: ['ControlOrMeta'] });
+  await page.locator('.cart[data-id="medcare"]').click({ modifiers: ['ControlOrMeta'] });
   expect(await page.locator('.fly').count()).toBe(0);   /* ต้องเช็กทันที ไม่รอให้ตลับหายไปเอง */
-  await expect(await tab).toHaveURL('/#body');
+  await expect(await tab).toHaveURL('/#medcare');
   await expect(page).toHaveURL('/');
 });
 
@@ -133,7 +133,7 @@ test('งานที่ไม่มีเว็บและไม่มีส�
 
 test('หน้ารายละเอียดขึ้นแล้วตลับที่ลอยอยู่ต้องหายไป', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.cart[data-id="body"]').click();
+  await page.locator('.cart[data-id="medcare"]').click();
   await expect(page.locator('#dt')).toBeVisible();
   expect(await page.locator('.fly').count()).toBe(0);   /* เช็กครั้งเดียว ไม่รอให้หายไปเอง */
 });
@@ -249,7 +249,7 @@ test('ปิด JavaScript แล้วอ่านข้อความแจ�
 
 test('กด Alt ค้างแล้วคลิกตลับ อนิเมชันไม่เล่น', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.cart[data-id="body"]').click({ modifiers: ['Alt'] });
+  await page.locator('.cart[data-id="medcare"]').click({ modifiers: ['Alt'] });
   expect(await page.locator('.fly').count()).toBe(0);
 });
 
