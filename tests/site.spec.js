@@ -18,7 +18,8 @@ for (const p of projects) {
     await page.locator(`.more[href="#${p.id}"]`).click();
     const d = page.locator('#detail');
     await expect(d.getByRole('heading', { level: 2, name: p.name, exact: true })).toBeVisible();
-    for (const t of [...p.features, ...p.tools]) await expect(d.getByRole('listitem').filter({ hasText: t }).first()).toBeVisible();
+    for (const [box, items] of [['.do', p.features], ['.with', p.tools]])
+      for (const t of items) await expect(d.locator(box).getByText(t, { exact: true })).toBeVisible();
     await expect(d.locator('figure')).toHaveCount(p.shots.length);
     await expect(d.getByRole('link', { name: 'เข้าเว็บ', exact: true })).toHaveCount(p.url ? 1 : 0);
     await expect(d.getByRole('link', { name: 'ดูโค้ดใน GitHub' })).toHaveCount(p.repo ? 1 : 0);
@@ -89,11 +90,26 @@ test('กด Ctrl/Cmd ค้างแล้วคลิกตลับ เปิ
   await expect(page).toHaveURL('/');
 });
 
+/* หน้าเว็บตัดส่วนที่ล้นทิ้ง (overflow-x:clip) scrollWidth อย่างเดียวจับไม่ได้ ต้องวัดกรอบของแต่ละชิ้นด้วย */
+const outside = (page, selector, width) => page.locator(selector).evaluateAll((els, width) => els
+  .map(e => ({ el: e.tagName + '.' + e.className, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right }))
+  .filter(r => r.left < -0.5 || r.right > width + 0.5), width);
+const scrollWidth = page => page.evaluate(() => document.documentElement.scrollWidth);
+
 for (const width of [1600, 1280, 820, 375]) {
   test(`ไม่ล้นจอที่กว้าง ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await expect(page.locator('.cart')).toHaveCount(projects.length);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await scrollWidth(page)).toBeLessThanOrEqual(width);
+    expect(await outside(page, '.cart, .info', width)).toEqual([]);
+  });
+
+  test(`หน้ารายละเอียดไม่ล้นจอที่กว้าง ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/#garage');
+    await expect(page.locator('#detail figure')).toHaveCount(projects.find(p => p.id === 'garage').shots.length);
+    expect(await scrollWidth(page)).toBeLessThanOrEqual(width);
+    expect(await outside(page, '#detail :is(h2, p, li, figure, figcaption, .btn, .tag, .back)', width)).toEqual([]);
   });
 }
