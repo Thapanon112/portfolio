@@ -113,3 +113,20 @@ for (const width of [1600, 1280, 820, 375]) {
     expect(await outside(page, '#detail :is(h2, p, li, figure, figcaption, .btn, .tag, .back)', width)).toEqual([]);
   });
 }
+
+/* งานสมมติสำหรับลองเพิ่มลง projects.json */
+const extra = { id: 'new', name: 'งานใหม่', line: 'ทดสอบ', color: '#444444', about: 'ก', features: ['ข'], tools: ['ค'], shots: [['img/body-1.jpg', 'ง']] };
+const withExtra = page => page.route('**/projects.json', r => r.fulfill({ json: [...projects, extra] }));
+
+test('งานที่ไม่มีภาพปกใช้ภาพหน้าจอแรกเป็นปก', async ({ page }) => {
+  await withExtra(page);
+  await page.goto('/');
+  await expect(page.locator('.cart[data-id="new"] img')).toHaveAttribute('src', 'img/body-1.jpg');
+});
+
+test('งานที่ไม่มีเว็บและไม่มีสถานะไม่ขึ้นป้าย', async ({ page }) => {
+  await withExtra(page);
+  await page.goto('/#new');
+  await expect(page.locator('#dt')).toHaveText('งานใหม่');
+  await expect(page.locator('#detail .tag')).toHaveCount(0);
+});
